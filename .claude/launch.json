@@ -4,7 +4,11 @@
     {
       "name": "theseus-server",
       "runtimeExecutable": "/Users/me/.bun/bin/bun",
-      "runtimeArgs": ["run", "packages/theseus-server/src/index.ts", "/Users/me/romanothego/theseus"],
+      "runtimeArgs": [
+        "run",
+        "packages/theseus-server/src/index.ts",
+        "/Users/me/romanothego/theseus"
+      ],
       "port": 4800
     },
     {
