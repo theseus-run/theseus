@@ -13,6 +13,7 @@
   "dependencies": {
     "@effect/platform-bun": "4.0.0-beta.50",
     "@theseus.run/core": "workspace:*",
+    "@theseus.run/runtime": "workspace:*",
     "@theseus.run/tools": "workspace:*",
     "effect": "4.0.0-beta.50",
     "zod": "4.3.6"

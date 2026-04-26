@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "ignoreDeprecations": "5.0",
+    "types": ["bun"],
+    "paths": {
+      "@theseus.run/core": ["../theseus-core/src/index.ts"],
+      "@theseus.run/core/*": ["../theseus-core/src/*"],
+      "@theseus.run/runtime": ["./src/index.ts"],
+      "@theseus.run/runtime/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}
