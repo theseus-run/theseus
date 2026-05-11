@@ -35,14 +35,15 @@ function ConnectionStatus() {
 export function RootLayout() {
   return (
     <div className="flex flex-col h-screen">
-      <header className="flex items-center justify-between gap-4 px-4 py-2 border-b border-border">
-        <div className="flex items-center gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-4 px-4 py-2 border-b border-border">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <span className="text-foreground uppercase tracking-wider font-semibold">icarus</span>
           <ConnectionStatus />
         </div>
-        <nav className="flex items-center gap-3 text-muted-foreground">
+        <nav className="flex flex-wrap items-center justify-end gap-3 text-muted-foreground">
           <Link to="/">workbench</Link>
           <Link to="/primitives">primitives</Link>
+          <Link to="/narrator">narrator</Link>
         </nav>
       </header>
 

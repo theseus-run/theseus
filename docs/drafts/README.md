@@ -2,7 +2,7 @@
 status: draft
 owner: drafts
 kind: draft
-updated: 2026-04-28
+updated: 2026-05-11
 ---
 
 # Drafts
@@ -23,3 +23,4 @@ are adopted.
 - [cortex-first-principles-architecture](cortex-first-principles-architecture.md)
 - [cortex-poc-semantic-folding](cortex-poc-semantic-folding.md)
 - [cortex-poc-tool-result-folding](cortex-poc-tool-result-folding.md)
+- [narrator-sidecar-poc](narrator-sidecar-poc.md)

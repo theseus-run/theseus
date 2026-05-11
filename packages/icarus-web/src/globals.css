@@ -587,6 +587,72 @@ button.stack-row:focus-visible {
   gap: var(--panel-gap);
 }
 
+.narrator-shell {
+  background: var(--color-background);
+}
+
+.narrator-frame {
+  display: grid;
+  gap: var(--panel-gap);
+}
+
+.narrator-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--lh);
+}
+
+.narrator-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.narrator-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(22rem, 0.8fr);
+  gap: var(--panel-gap);
+  align-items: start;
+}
+
+.narrator-person-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 1ch;
+}
+
+.narrator-intervention-list {
+  display: grid;
+  gap: 0;
+}
+
+.narrator-intervention {
+  display: grid;
+  gap: calc(var(--lh) / 4);
+  border-bottom: var(--border) solid var(--color-border);
+  padding: calc(var(--lh) * 0.6) calc(1.5ch - var(--border));
+}
+
+.narrator-intervention:last-child {
+  border-bottom: none;
+}
+
+@media (max-width: 1180px) {
+  .narrator-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .narrator-header {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .narrator-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .primitives-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -599,6 +665,7 @@ button.stack-row:focus-visible {
 
 @media (max-width: 900px) {
   .primitives-grid,
+  .narrator-stats,
   .stat-grid {
     grid-template-columns: 1fr;
   }
