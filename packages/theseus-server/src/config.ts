@@ -1,57 +1,39 @@
-import { Config, ConfigProvider, Context, Data, Effect, Layer } from "effect";
+import { Config, Context, Effect, Layer } from "effect";
+import { literalStringConfig, loadConfig } from "./config-values.ts";
 
 export const languageModelProviders = ["copilot", "openai"] as const;
+export const narratorSources = ["mock", "github-recorded", "github-live"] as const;
 
 export type LanguageModelProvider = (typeof languageModelProviders)[number];
-
-export class ServerConfigError extends Data.TaggedError("ServerConfigError")<{
-  readonly key: string;
-  readonly value: string;
-  readonly expected: string;
-}> {}
+export type NarratorSource = (typeof narratorSources)[number];
 
 export interface ServerConfigService {
   readonly port: number;
   readonly languageModelProvider: LanguageModelProvider;
+  readonly narratorSource: NarratorSource;
 }
 
 export class ServerConfig extends Context.Service<ServerConfig, ServerConfigService>()(
   "ServerConfig",
 ) {}
 
-const isLanguageModelProvider = (value: string): value is LanguageModelProvider =>
-  languageModelProviders.includes(value as LanguageModelProvider);
-
-export const parseLanguageModelProvider = (
-  value: string | undefined,
-): Effect.Effect<LanguageModelProvider, ServerConfigError> => {
-  if (value === undefined || value === "") {
-    return Effect.succeed("copilot");
-  }
-
-  if (isLanguageModelProvider(value)) {
-    return Effect.succeed(value);
-  }
-
-  return Effect.fail(
-    new ServerConfigError({
-      key: "THESEUS_PROVIDER",
-      value,
-      expected: languageModelProviders.join(" | "),
-    }),
-  );
-};
+export const ServerConfigDescription = Config.all({
+  port: Config.port("THESEUS_PORT").pipe(Config.withDefault(4800)),
+  languageModelProvider: literalStringConfig({
+    key: "THESEUS_PROVIDER",
+    literals: languageModelProviders,
+    defaultValue: "copilot",
+  }),
+  narratorSource: literalStringConfig({
+    key: "THESEUS_NARRATOR_SOURCE",
+    literals: narratorSources,
+    defaultValue: "mock",
+  }),
+});
 
 export const ServerConfigLive = Layer.effect(ServerConfig)(
   Effect.gen(function* () {
-    const provider = yield* ConfigProvider.ConfigProvider;
-    const port = yield* Config.number("THESEUS_PORT")
-      .pipe(Config.withDefault(4800))
-      .parse(provider);
-    const value = yield* Config.string("THESEUS_PROVIDER")
-      .pipe(Config.withDefault("copilot"))
-      .parse(provider);
-    const languageModelProvider = yield* parseLanguageModelProvider(value);
-    return ServerConfig.of({ port, languageModelProvider });
+    const config = yield* loadConfig(ServerConfigDescription);
+    return ServerConfig.of(config);
   }),
 );

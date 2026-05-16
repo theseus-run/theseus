@@ -1,4 +1,5 @@
-import { Config, ConfigProvider, Context, Effect, Layer } from "effect";
+import { Config, Context, Effect, Layer } from "effect";
+import { loadConfig, positiveIntConfig } from "../../config-values.ts";
 
 export const CopilotConfigDefaults = {
   model: "gpt-5.4",
@@ -17,22 +18,25 @@ export class CopilotConfig extends Context.Service<
   }
 >()("CopilotConfig") {}
 
+export const CopilotConfigDescription = Config.all({
+  model: Config.nonEmptyString("THESEUS_MODEL").pipe(
+    Config.withDefault(CopilotConfigDefaults.model),
+  ),
+  maxTokens: positiveIntConfig({
+    key: "THESEUS_MAX_TOKENS",
+    defaultValue: CopilotConfigDefaults.maxTokens,
+  }),
+  copilotAuthUrl: Config.nonEmptyString("THESEUS_COPILOT_AUTH_URL").pipe(
+    Config.withDefault(CopilotConfigDefaults.copilotAuthUrl),
+  ),
+  copilotApiUrl: Config.nonEmptyString("THESEUS_COPILOT_API_URL").pipe(
+    Config.withDefault(CopilotConfigDefaults.copilotApiUrl),
+  ),
+});
+
 export const CopilotConfigLive = Layer.effect(CopilotConfig)(
   Effect.gen(function* () {
-    const provider = yield* ConfigProvider.ConfigProvider;
-    return CopilotConfig.of({
-      model: yield* Config.string("THESEUS_MODEL")
-        .pipe(Config.withDefault(CopilotConfigDefaults.model))
-        .parse(provider),
-      maxTokens: yield* Config.number("THESEUS_MAX_TOKENS")
-        .pipe(Config.withDefault(CopilotConfigDefaults.maxTokens))
-        .parse(provider),
-      copilotAuthUrl: yield* Config.string("THESEUS_COPILOT_AUTH_URL")
-        .pipe(Config.withDefault(CopilotConfigDefaults.copilotAuthUrl))
-        .parse(provider),
-      copilotApiUrl: yield* Config.string("THESEUS_COPILOT_API_URL")
-        .pipe(Config.withDefault(CopilotConfigDefaults.copilotApiUrl))
-        .parse(provider),
-    });
+    const config = yield* loadConfig(CopilotConfigDescription);
+    return CopilotConfig.of(config);
   }),
 );

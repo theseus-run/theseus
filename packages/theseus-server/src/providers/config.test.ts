@@ -62,4 +62,31 @@ describe("provider config resolution", () => {
       textVerbosity: "medium",
     });
   });
+
+  test("rejects invalid OpenAI enum config instead of silently dropping it", async () => {
+    const failure = await Effect.runPromise(
+      Effect.service(OpenAIConfig).pipe(
+        Effect.provide(
+          Layer.provide(OpenAIConfigLive, envLayer({ THESEUS_REASONING_EFFORT: "extreme" })),
+        ),
+        Effect.flip,
+      ),
+    );
+
+    expect(failure.message).toContain("extreme");
+    expect(failure.message).toContain("xhigh");
+  });
+
+  test("rejects non-integer token counts", async () => {
+    const failure = await Effect.runPromise(
+      Effect.service(OpenAIConfig).pipe(
+        Effect.provide(
+          Layer.provide(OpenAIConfigLive, envLayer({ THESEUS_MAX_OUTPUT_TOKENS: "512.5" })),
+        ),
+        Effect.flip,
+      ),
+    );
+
+    expect(failure.message).toContain("integer");
+  });
 });

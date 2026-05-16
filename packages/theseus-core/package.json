@@ -29,6 +29,7 @@
     "./Agent": "./src/Agent.ts",
     "./AgentComm": "./src/AgentComm.ts",
     "./Bridge": "./src/Bridge.ts",
+    "./Narrator": "./src/narrator/index.ts",
     "./Satellite": "./src/Satellite.ts",
     "./Rpc": "./src/rpc/index.ts"
   },

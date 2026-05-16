@@ -120,4 +120,17 @@ describe("ModelResilience", () => {
     expect(failure).toBeInstanceOf(AiError.AiError);
     expect(failure.reason._tag).toBe("InternalProviderError");
   });
+
+  test("rejects non-positive resilience config", async () => {
+    const failure = await Effect.runPromise(
+      Effect.service(ModelResilience).pipe(
+        Effect.provide(
+          Layer.provide(ModelResilienceLive, envLayer({ THESEUS_MODEL_TIMEOUT_MS: "0" })),
+        ),
+        Effect.flip,
+      ),
+    );
+
+    expect(failure.message).toContain("greater than 0");
+  });
 });

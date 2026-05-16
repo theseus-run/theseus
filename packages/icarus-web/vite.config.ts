@@ -9,6 +9,7 @@ export default defineConfig({
     alias: {
       "@": resolve(__dirname, "./src"),
     },
+    dedupe: ["effect", "mobx", "mobx-react-lite", "react", "react-dom"],
   },
   server: {
     proxy: {

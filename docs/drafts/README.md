@@ -23,4 +23,5 @@ are adopted.
 - [cortex-first-principles-architecture](cortex-first-principles-architecture.md)
 - [cortex-poc-semantic-folding](cortex-poc-semantic-folding.md)
 - [cortex-poc-tool-result-folding](cortex-poc-tool-result-folding.md)
+- [narrator drafts](narrator/README.md)
 - [narrator-sidecar-poc](narrator-sidecar-poc.md)

@@ -13,6 +13,7 @@ import * as BunHttpServer from "@effect/platform-bun/BunHttpServer";
 import * as Agent from "@theseus.run/core/Agent";
 import * as AgentComm from "@theseus.run/core/AgentComm";
 import * as Dispatch from "@theseus.run/core/Dispatch";
+import { NarratorRpc } from "@theseus.run/core/Narrator";
 import { TheseusRpc } from "@theseus.run/core/Rpc";
 import * as Satellite from "@theseus.run/core/Satellite";
 import { TheseusRuntime } from "@theseus.run/runtime";
@@ -34,6 +35,9 @@ import { RpcSerialization, RpcServer } from "effect/unstable/rpc";
 import { ServerConfig, ServerConfigLive } from "./config.ts";
 import { RootAgentsMdCortexNode } from "./cortex/agents-md.ts";
 import { HandlersLive } from "./handlers.ts";
+import { NarratorHandlersLive } from "./narrator/handlers.ts";
+import { NarratorServiceLive } from "./narrator/service.ts";
+import { NarratorSourceProviderLive } from "./narrator/source-provider-layer.ts";
 import { ServerObservabilityLive } from "./observability.ts";
 import { researchGruntBlueprint } from "./poc/research.ts";
 import { CopilotConfigLive } from "./providers/copilot/config.ts";
@@ -82,9 +86,14 @@ const RingLive = Satellite.DefaultSatelliteRing;
 const CortexLive = Dispatch.CortexStack([RootAgentsMdCortexNode(workspace)]);
 
 // RPC server layer — registers WebSocket endpoint at /rpc on the HttpRouter
-const RpcLayer = RpcServer.layerHttp({
+const RuntimeRpcLayer = RpcServer.layerHttp({
   group: TheseusRpc,
   path: "/rpc",
+  protocol: "websocket",
+});
+const NarratorRpcLayer = RpcServer.layerHttp({
+  group: NarratorRpc,
+  path: "/narrator-rpc",
   protocol: "websocket",
 });
 
@@ -132,8 +141,17 @@ const RuntimeRpcAdapterLayer = Layer.provide(RuntimeRpcAdapterLive, RuntimeLive)
 
 // The app layer that configures the HttpRouter with RPC routes
 const HandlerLayer = Layer.provideMerge(HandlersLive, RuntimeRpcAdapterLayer);
-const RpcDepsLayer = Layer.provideMerge(HandlerLayer, RpcSerialization.layerJson);
-const RpcRoutesLayer = Layer.provideMerge(RpcLayer, RpcDepsLayer);
+const NarratorSourceProviderRuntimeLive = Layer.provide(
+  NarratorSourceProviderLive,
+  BunHttpClient.layer,
+);
+const NarratorLayer = Layer.provide(NarratorServiceLive, NarratorSourceProviderRuntimeLive);
+const NarratorHandlerLayer = Layer.provide(NarratorHandlersLive, NarratorLayer);
+const RuntimeRpcDepsLayer = Layer.provideMerge(HandlerLayer, RpcSerialization.layerJson);
+const NarratorRpcDepsLayer = Layer.provideMerge(NarratorHandlerLayer, RpcSerialization.layerJson);
+const RuntimeRpcRoutesLayer = Layer.provideMerge(RuntimeRpcLayer, RuntimeRpcDepsLayer);
+const NarratorRpcRoutesLayer = Layer.provideMerge(NarratorRpcLayer, NarratorRpcDepsLayer);
+const RpcRoutesLayer = Layer.provideMerge(NarratorRpcRoutesLayer, RuntimeRpcRoutesLayer);
 const RouterAppLayer = Layer.provideMerge(RpcRoutesLayer, HttpRouter.layer);
 
 // ---------------------------------------------------------------------------

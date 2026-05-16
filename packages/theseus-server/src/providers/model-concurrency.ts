@@ -1,5 +1,6 @@
-import { Config, ConfigProvider, Context, Effect, Layer, Semaphore, Stream } from "effect";
+import { Config, Context, Effect, Layer, Semaphore, Stream } from "effect";
 import type * as LanguageModel from "effect/unstable/ai/LanguageModel";
+import { loadConfig, positiveIntConfig } from "../config-values.ts";
 
 export const ModelConcurrencyDefaults = {
   permits: 4,
@@ -13,12 +14,16 @@ export class ModelConcurrency extends Context.Service<
   }
 >()("ModelConcurrency") {}
 
+export const ModelConcurrencyConfigDescription = Config.all({
+  permits: positiveIntConfig({
+    key: "THESEUS_MODEL_CONCURRENCY",
+    defaultValue: ModelConcurrencyDefaults.permits,
+  }),
+});
+
 export const ModelConcurrencyLive = Layer.effect(ModelConcurrency)(
   Effect.gen(function* () {
-    const provider = yield* ConfigProvider.ConfigProvider;
-    const permits = yield* Config.number("THESEUS_MODEL_CONCURRENCY")
-      .pipe(Config.withDefault(ModelConcurrencyDefaults.permits))
-      .parse(provider);
+    const { permits } = yield* loadConfig(ModelConcurrencyConfigDescription);
     const semaphore = yield* Semaphore.make(permits);
     return ModelConcurrency.of({
       withPermit: (effect) => semaphore.withPermit(effect),

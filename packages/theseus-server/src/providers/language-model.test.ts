@@ -6,7 +6,7 @@ import type * as Prompt from "effect/unstable/ai/Prompt";
 import * as HttpClient from "effect/unstable/http/HttpClient";
 import type * as HttpClientRequest from "effect/unstable/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/unstable/http/HttpClientResponse";
-import { parseLanguageModelProvider, ServerConfig, ServerConfigError } from "../config.ts";
+import { ServerConfig } from "../config.ts";
 import { CopilotConfig, CopilotConfigDefaults } from "./copilot/config.ts";
 import { ServerLanguageModelGatewayLive } from "./language-model.ts";
 import { LanguageModelProviderRegistryLive } from "./language-model-provider-registry.ts";
@@ -29,24 +29,6 @@ const requestBodyJson = (request: HttpClientRequest.HttpClientRequest): unknown 
   }
   return JSON.parse(body) as unknown;
 };
-
-describe("parseLanguageModelProvider", () => {
-  test("defaults to copilot when unset", async () => {
-    await expect(Effect.runPromise(parseLanguageModelProvider(undefined))).resolves.toBe("copilot");
-    await expect(Effect.runPromise(parseLanguageModelProvider(""))).resolves.toBe("copilot");
-  });
-
-  test("accepts explicit providers", async () => {
-    await expect(Effect.runPromise(parseLanguageModelProvider("copilot"))).resolves.toBe("copilot");
-    await expect(Effect.runPromise(parseLanguageModelProvider("openai"))).resolves.toBe("openai");
-  });
-
-  test("rejects invalid provider names", async () => {
-    await expect(Effect.runPromise(parseLanguageModelProvider("other"))).rejects.toBeInstanceOf(
-      ServerConfigError,
-    );
-  });
-});
 
 describe("ServerLanguageModelGatewayLive", () => {
   test("honors explicit OpenAI model requests", async () => {
@@ -107,6 +89,7 @@ describe("ServerLanguageModelGatewayLive", () => {
               Layer.succeed(ServerConfig)({
                 port: 4800,
                 languageModelProvider: "copilot",
+                narratorSource: "mock",
               }),
             ),
           ),

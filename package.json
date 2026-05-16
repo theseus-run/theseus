@@ -9,7 +9,8 @@
   "homepage": "https://theseus.run",
   "workspaces": {
     "packages": [
-      "packages/*"
+      "packages/*",
+      "apps/*"
     ],
     "catalogs": {
       "effect": {
@@ -20,8 +21,12 @@
       }
     }
   },
+  "overrides": {
+    "effect": "4.0.0-beta.59"
+  },
   "scripts": {
     "dev": "bun run --parallel dev:server dev:web",
+    "dev:icarus": "bun run --cwd packages/icarus dev",
     "dev:server": "THESEUS_PORT=4800 bun --watch packages/theseus-server/src/index.ts .",
     "dev:web": "bun run --cwd packages/icarus-web dev",
     "docs:check": "bun run scripts/docs-check.ts",

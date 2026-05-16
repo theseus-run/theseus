@@ -3,6 +3,7 @@
  */
 
 import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import { NarratorRoot } from "@/narrator/root";
 import { RootLayout } from "./routes/__root";
 import { MissionListPage } from "./routes/index";
 import { NarratorPage } from "./routes/narrator";
@@ -27,6 +28,12 @@ const primitivesRoute = createRoute({
 const narratorRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/narrator",
+  component: NarratorRoot,
+});
+
+const narratorIndexRoute = createRoute({
+  getParentRoute: () => narratorRoute,
+  path: "/",
   component: NarratorPage,
 });
 
@@ -51,7 +58,7 @@ const workNodeRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   primitivesRoute,
-  narratorRoute,
+  narratorRoute.addChildren([narratorIndexRoute]),
   missionRoute,
   missionInspectRoute,
   workNodeRoute,

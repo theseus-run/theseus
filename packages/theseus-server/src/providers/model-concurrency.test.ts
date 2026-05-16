@@ -42,4 +42,17 @@ describe("ModelConcurrency", () => {
 
     expect(maxActive).toBe(1);
   });
+
+  test("rejects non-positive concurrency config", async () => {
+    const failure = await Effect.runPromise(
+      Effect.service(ModelConcurrency).pipe(
+        Effect.provide(
+          Layer.provide(ModelConcurrencyLive, envLayer({ THESEUS_MODEL_CONCURRENCY: "0" })),
+        ),
+        Effect.flip,
+      ),
+    );
+
+    expect(failure.message).toContain("greater than 0");
+  });
 });

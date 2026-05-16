@@ -17,4 +17,17 @@ describe("ServerObservabilityLive", () => {
 
     expect(level).toBe("Debug");
   });
+
+  test("rejects invalid log levels instead of silently defaulting", async () => {
+    const failure = await Effect.runPromise(
+      Effect.service(References.MinimumLogLevel).pipe(
+        Effect.provide(
+          Layer.provide(ServerObservabilityLive, envLayer({ THESEUS_LOG_LEVEL: "Loud" })),
+        ),
+        Effect.flip,
+      ),
+    );
+
+    expect(failure.message).toContain("Loud");
+  });
 });

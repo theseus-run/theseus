@@ -1,6 +1,7 @@
-import { Config, ConfigProvider, Context, Duration, Effect, Layer, Schedule, Stream } from "effect";
+import { Config, Context, Duration, Effect, Layer, Schedule, Stream } from "effect";
 import * as AiError from "effect/unstable/ai/AiError";
 import type * as LanguageModel from "effect/unstable/ai/LanguageModel";
+import { loadConfig, nonNegativeIntConfig, positiveIntConfig } from "../config-values.ts";
 
 export const ModelResilienceDefaults = {
   timeoutMs: 120_000,
@@ -21,6 +22,25 @@ export class ModelResilience extends Context.Service<
   }
 >()("ModelResilience") {}
 
+export const ModelResilienceConfigDescription = Config.all({
+  timeoutMs: positiveIntConfig({
+    key: "THESEUS_MODEL_TIMEOUT_MS",
+    defaultValue: ModelResilienceDefaults.timeoutMs,
+  }),
+  retryCount: nonNegativeIntConfig({
+    key: "THESEUS_MODEL_RETRIES",
+    defaultValue: ModelResilienceDefaults.retryCount,
+  }),
+  retryBaseMs: positiveIntConfig({
+    key: "THESEUS_MODEL_RETRY_BASE_MS",
+    defaultValue: ModelResilienceDefaults.retryBaseMs,
+  }),
+  streamIdleTimeoutMs: positiveIntConfig({
+    key: "THESEUS_MODEL_STREAM_IDLE_TIMEOUT_MS",
+    defaultValue: ModelResilienceDefaults.streamIdleTimeoutMs,
+  }),
+});
+
 const timeoutError = (method: string, timeoutMs: number): AiError.AiError =>
   AiError.make({
     module: "TheseusModelResilience",
@@ -39,19 +59,9 @@ const retryPolicy = (count: number, baseMs: number): Schedule.Schedule<unknown, 
 
 export const ModelResilienceLive = Layer.effect(ModelResilience)(
   Effect.gen(function* () {
-    const provider = yield* ConfigProvider.ConfigProvider;
-    const timeoutMs = yield* Config.number("THESEUS_MODEL_TIMEOUT_MS")
-      .pipe(Config.withDefault(ModelResilienceDefaults.timeoutMs))
-      .parse(provider);
-    const retryCount = yield* Config.number("THESEUS_MODEL_RETRIES")
-      .pipe(Config.withDefault(ModelResilienceDefaults.retryCount))
-      .parse(provider);
-    const retryBaseMs = yield* Config.number("THESEUS_MODEL_RETRY_BASE_MS")
-      .pipe(Config.withDefault(ModelResilienceDefaults.retryBaseMs))
-      .parse(provider);
-    const streamIdleTimeoutMs = yield* Config.number("THESEUS_MODEL_STREAM_IDLE_TIMEOUT_MS")
-      .pipe(Config.withDefault(ModelResilienceDefaults.streamIdleTimeoutMs))
-      .parse(provider);
+    const { retryBaseMs, retryCount, streamIdleTimeoutMs, timeoutMs } = yield* loadConfig(
+      ModelResilienceConfigDescription,
+    );
 
     return ModelResilience.of({
       withGeneratePolicy: (effect) =>

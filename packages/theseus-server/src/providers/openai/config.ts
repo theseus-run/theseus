@@ -1,4 +1,9 @@
-import { Config, ConfigProvider, Context, Effect, Layer, Option, Redacted } from "effect";
+import { Config, Context, Effect, Layer, Option, type Redacted } from "effect";
+import {
+  loadConfig,
+  optionalLiteralStringConfig,
+  positiveIntConfigWithFallback,
+} from "../../config-values.ts";
 
 export type OpenAIReasoningEffort = "low" | "medium" | "high" | "xhigh";
 export type OpenAITextVerbosity = "low" | "medium" | "high";
@@ -34,58 +39,36 @@ export class OpenAIConfig extends Context.Service<
   }
 >()("OpenAIConfig") {}
 
+const optionalApiKey = Config.option(Config.redacted("OPENAI_API_KEY")).pipe(
+  Config.map((option) => Option.getOrUndefined(option)),
+);
+
+export const OpenAIConfigDescription = Config.all({
+  apiKey: optionalApiKey,
+  apiUrl: Config.nonEmptyString("THESEUS_OPENAI_API_URL").pipe(
+    Config.withDefault(OpenAIConfigDefaults.apiUrl),
+  ),
+  model: Config.nonEmptyString("THESEUS_MODEL").pipe(
+    Config.withDefault(OpenAIConfigDefaults.model),
+  ),
+  maxOutputTokens: positiveIntConfigWithFallback({
+    primaryKey: "THESEUS_MAX_OUTPUT_TOKENS",
+    fallbackKey: "THESEUS_MAX_TOKENS",
+    defaultValue: OpenAIConfigDefaults.maxOutputTokens,
+  }),
+  reasoningEffort: optionalLiteralStringConfig({
+    key: "THESEUS_REASONING_EFFORT",
+    literals: OpenAIReasoningEfforts,
+  }),
+  textVerbosity: optionalLiteralStringConfig({
+    key: "THESEUS_TEXT_VERBOSITY",
+    literals: OpenAITextVerbosities,
+  }),
+});
+
 export const OpenAIConfigLive = Layer.effect(OpenAIConfig)(
   Effect.gen(function* () {
-    const provider = yield* ConfigProvider.ConfigProvider;
-    const apiKey = yield* Config.option(Config.string("OPENAI_API_KEY"))
-      .pipe(
-        Config.map((option) =>
-          Option.getOrUndefined(Option.map(option, (value) => Redacted.make(value))),
-        ),
-      )
-      .parse(provider);
-    const reasoningEffort = yield* Config.option(Config.string("THESEUS_REASONING_EFFORT"))
-      .pipe(
-        Config.map((option) =>
-          Option.getOrUndefined(
-            Option.filter(option, (value): value is OpenAIReasoningEffort =>
-              OpenAIReasoningEfforts.includes(value as OpenAIReasoningEffort),
-            ),
-          ),
-        ),
-      )
-      .parse(provider);
-    const textVerbosity = yield* Config.option(Config.string("THESEUS_TEXT_VERBOSITY"))
-      .pipe(
-        Config.map((option) =>
-          Option.getOrUndefined(
-            Option.filter(option, (value): value is OpenAITextVerbosity =>
-              OpenAITextVerbosities.includes(value as OpenAITextVerbosity),
-            ),
-          ),
-        ),
-      )
-      .parse(provider);
-
-    return OpenAIConfig.of({
-      apiKey,
-      apiUrl: yield* Config.string("THESEUS_OPENAI_API_URL")
-        .pipe(Config.withDefault(OpenAIConfigDefaults.apiUrl))
-        .parse(provider),
-      model: yield* Config.string("THESEUS_MODEL")
-        .pipe(Config.withDefault(OpenAIConfigDefaults.model))
-        .parse(provider),
-      maxOutputTokens: yield* Config.number("THESEUS_MAX_OUTPUT_TOKENS")
-        .pipe(
-          Config.orElse(() =>
-            Config.number("THESEUS_MAX_TOKENS").pipe(
-              Config.withDefault(OpenAIConfigDefaults.maxOutputTokens),
-            ),
-          ),
-        )
-        .parse(provider),
-      reasoningEffort,
-      textVerbosity,
-    });
+    const config = yield* loadConfig(OpenAIConfigDescription);
+    return OpenAIConfig.of(config);
   }),
 );

@@ -24,6 +24,7 @@ export * as Capsule from "./Capsule.ts";
 export * as Dispatch from "./Dispatch.ts";
 export * as Grunt from "./Grunt.ts";
 export * as Mission from "./Mission.ts";
+export * as Narrator from "./narrator/index.ts";
 export * as Rpc from "./rpc/index.ts";
 export * as Satellite from "./Satellite.ts";
 export * as Tool from "./Tool.ts";
