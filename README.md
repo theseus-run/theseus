@@ -19,6 +19,6 @@ These packages are the open parts of the harness — independently useful, zero 
 
 ## About
 
-Theseus lives at [theseus.run](https://theseus.run). Built by [Roman Dubinin](https://romanonthego.com).
+Theseus lives at [theseus.run](https://theseus.run). Built by [Roman Dubinin](https://romanonthego.dev).
 
 MIT
