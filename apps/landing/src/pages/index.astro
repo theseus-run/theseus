@@ -1,14 +1,162 @@
 ---
-
+import HeroCanvas from '../components/HeroCanvas.astro';
 ---
 
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>theseus.run</title>
-  </head>
-  <body>
-    <h1>theseus.run</h1>
-  </body>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>theseus.run</title>
+		<style>
+			@font-face {
+				font-family: 'Geist Mono';
+				src: url('https://cdn.jsdelivr.net/npm/geist@1.3.1/dist/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2');
+				font-weight: 100 900;
+				font-display: swap;
+			}
+
+			*, *::before, *::after {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+
+			html {
+				background: #050507;
+				color: #e0e0e4;
+				font-family: 'Geist Mono', monospace;
+				-webkit-font-smoothing: antialiased;
+			}
+
+			/* ── Hero section ──────────────────────────────────────── */
+			.hero {
+				position: relative;
+				min-height: 100dvh;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				align-items: center;
+				overflow: hidden;
+			}
+
+			.hero-content {
+				position: relative;
+				z-index: 1;
+				text-align: center;
+				padding: 0 2rem;
+				max-width: 720px;
+			}
+
+			/* ── Logo / title ──────────────────────────────────────── */
+			.logo {
+				font-size: clamp(2.4rem, 6vw, 4.2rem);
+				font-weight: 300;
+				letter-spacing: -0.03em;
+				color: #e8e8ec;
+				margin-bottom: 1.5rem;
+				line-height: 1;
+			}
+
+			.logo .dot {
+				color: #6a6a72;
+			}
+
+			/* ── Tagline ───────────────────────────────────────────── */
+			.tagline {
+				font-size: clamp(0.85rem, 1.8vw, 1.05rem);
+				font-weight: 400;
+				color: #7a7a84;
+				line-height: 1.6;
+				letter-spacing: 0.01em;
+				margin-bottom: 2.5rem;
+			}
+
+			/* ── CTA row ───────────────────────────────────────────── */
+			.cta-row {
+				display: flex;
+				gap: 1rem;
+				justify-content: center;
+				flex-wrap: wrap;
+			}
+
+			.cta {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.5rem;
+				padding: 0.65rem 1.6rem;
+				font-family: 'Geist Mono', monospace;
+				font-size: 0.82rem;
+				font-weight: 500;
+				letter-spacing: 0.04em;
+				text-decoration: none;
+				border: 1px solid #2a2a30;
+				border-radius: 2px;
+				color: #c0c0c8;
+				background: rgba(255, 255, 255, 0.02);
+				transition: border-color 0.2s, color 0.2s, background 0.2s;
+				cursor: pointer;
+			}
+
+			.cta:hover {
+				border-color: #4a4a54;
+				color: #e8e8ec;
+				background: rgba(255, 255, 255, 0.04);
+			}
+
+			.cta.primary {
+				border-color: #3a3a44;
+				background: rgba(255, 255, 255, 0.04);
+				color: #e0e0e4;
+			}
+
+			.cta.primary:hover {
+				border-color: #5a5a64;
+				background: rgba(255, 255, 255, 0.07);
+			}
+
+			/* ── Subtle badge ──────────────────────────────────────── */
+			.badge {
+				display: inline-block;
+				font-size: 0.65rem;
+				font-weight: 500;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: #5a5a64;
+				border: 1px solid #1e1e24;
+				padding: 0.3rem 0.8rem;
+				border-radius: 1px;
+				margin-bottom: 2rem;
+			}
+
+			/* ── Bottom fade ───────────────────────────────────────── */
+			.hero::after {
+				content: '';
+				position: absolute;
+				bottom: 0;
+				left: 0;
+				right: 0;
+				height: 120px;
+				background: linear-gradient(to bottom, transparent, #050507);
+				z-index: 1;
+				pointer-events: none;
+			}
+		</style>
+	</head>
+	<body>
+		<section class="hero">
+			<HeroCanvas />
+			<div class="hero-content">
+				<div class="badge">open source agent harness</div>
+				<h1 class="logo">theseus<span class="dot">.</span>run</h1>
+				<p class="tagline">
+					Structured runtime for autonomous agents.<br />
+					Capsules, missions, structured artifacts. No magic.
+				</p>
+				<div class="cta-row">
+					<a class="cta primary" href="https://github.com/theseus-run/theseus">GitHub</a>
+					<a class="cta" href="#docs">Documentation</a>
+				</div>
+			</div>
+		</section>
+	</body>
 </html>

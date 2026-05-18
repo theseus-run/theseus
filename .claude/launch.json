@@ -16,6 +16,13 @@
       "runtimeExecutable": "/Users/me/.bun/bin/bun",
       "runtimeArgs": ["run", "--cwd", "packages/icarus-web", "dev"],
       "port": 5173
+    },
+    {
+      "name": "landing",
+      "runtimeExecutable": "/Users/me/.bun/bin/bun",
+      "runtimeArgs": ["run", "--cwd", "apps/landing", "dev"],
+      "port": 4321,
+      "autoPort": true
     }
   ]
 }
