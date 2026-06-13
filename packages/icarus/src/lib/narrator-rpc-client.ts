@@ -3,6 +3,8 @@ import {
   type ActorDayMatrix,
   type ActorRef,
   type ArtifactDetail,
+  type FactTablePage,
+  type FactTableQuery,
   type NarratorActorId,
   type NarratorArtifactId,
   NarratorRpc,
@@ -139,6 +141,10 @@ export class NarratorClient {
     readonly artifactId: NarratorArtifactId;
   }): Promise<ArtifactDetail> {
     return await this.run((client) => client.getNarratorArtifactDetail(input));
+  }
+
+  async listFacts(input: FactTableQuery): Promise<FactTablePage> {
+    return await this.run((client) => client.listNarratorFacts(input));
   }
 }
 

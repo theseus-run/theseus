@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { Effect, Schema } from "effect";
-import { ActorDayDetailSchema, ActorDayMatrixSchema, SignalSchema } from "./schemas.ts";
+import {
+  ActorDayDetailSchema,
+  ActorDayMatrixSchema,
+  FactTablePageSchema,
+  FactTableQuerySchema,
+  SignalSchema,
+} from "./schemas.ts";
 
 const github = {
   sourceId: "github-theseus",
@@ -126,6 +132,108 @@ describe("Narrator schemas", () => {
 
     await expect(
       Effect.runPromise(Schema.decodeUnknownEffect(SignalSchema)(orphan)),
+    ).rejects.toBeDefined();
+  });
+
+  test("decode fact table query and page payloads", async () => {
+    const query = {
+      search: "matrix",
+      actorIds: [actor.actorId],
+      startDate: "2026-05-12",
+      endDate: "2026-05-12",
+      eventTypes: ["updated"],
+      sourceIds: [github.sourceId],
+      pageIndex: 0,
+      pageSize: 50,
+      sort: { field: "occurredAt", direction: "desc" },
+    };
+    const page = {
+      rows: [
+        {
+          factId: fact.factId,
+          eventType: fact.eventType,
+          occurredAt: fact.occurredAt,
+          observedAt: fact.observedAt,
+          actorId: actor.actorId,
+          actorName: actor.displayName,
+          artifactId: artifact.artifactId,
+          artifactType: artifact.artifactType,
+          artifactTitle: artifact.title,
+          artifactUrl: artifact.url,
+          sourceId: github.sourceId,
+          sourceType: github.sourceType,
+          sourceObjectType: fact.rawRef.sourceObjectType,
+          sourceObjectId: fact.rawRef.sourceObjectId,
+          sourceUrl: fact.rawRef.url,
+          filesChanged: fact.stats.filesChanged,
+          linesAdded: fact.stats.linesAdded,
+          linesDeleted: fact.stats.linesDeleted,
+        },
+      ],
+      totalRowCount: 1,
+      pageIndex: 0,
+      pageSize: 50,
+      filterOptions: {
+        actors: [actor],
+        eventTypes: ["updated"],
+        sources: [github],
+      },
+    };
+
+    const decodedQuery = await Effect.runPromise(
+      Schema.decodeUnknownEffect(FactTableQuerySchema)(query),
+    );
+    const decodedPage = await Effect.runPromise(
+      Schema.decodeUnknownEffect(FactTablePageSchema)(page),
+    );
+
+    expect(decodedQuery.sort?.field).toBe("occurredAt");
+    expect(decodedPage.rows[0]?.artifactTitle).toBe("Tighten matrix density");
+  });
+
+  test("reject invalid fact table query and row payloads", async () => {
+    await expect(
+      Effect.runPromise(
+        Schema.decodeUnknownEffect(FactTableQuerySchema)({
+          sort: { field: "invalid", direction: "desc" },
+        }),
+      ),
+    ).rejects.toBeDefined();
+
+    await expect(
+      Effect.runPromise(
+        Schema.decodeUnknownEffect(FactTablePageSchema)({
+          rows: [
+            {
+              factId: fact.factId,
+              eventType: fact.eventType,
+              occurredAt: fact.occurredAt,
+              observedAt: fact.observedAt,
+              actorId: actor.actorId,
+              actorName: actor.displayName,
+              artifactId: artifact.artifactId,
+              artifactTitle: artifact.title,
+              artifactUrl: artifact.url,
+              sourceId: github.sourceId,
+              sourceType: github.sourceType,
+              sourceObjectType: fact.rawRef.sourceObjectType,
+              sourceObjectId: fact.rawRef.sourceObjectId,
+              sourceUrl: fact.rawRef.url,
+              filesChanged: fact.stats.filesChanged,
+              linesAdded: fact.stats.linesAdded,
+              linesDeleted: fact.stats.linesDeleted,
+            },
+          ],
+          totalRowCount: 1,
+          pageIndex: 0,
+          pageSize: 50,
+          filterOptions: {
+            actors: [actor],
+            eventTypes: ["updated"],
+            sources: [github],
+          },
+        }),
+      ),
     ).rejects.toBeDefined();
   });
 });

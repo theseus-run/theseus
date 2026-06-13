@@ -30,6 +30,12 @@ export const NarratorHandlersLive = NarratorRpc.toLayer({
       return yield* narrator.getActorDayMatrix(query).pipe(Effect.mapError(toRpcError));
     }),
 
+  listNarratorFacts: (query) =>
+    Effect.gen(function* () {
+      const narrator = yield* NarratorService;
+      return yield* narrator.listFacts(query).pipe(Effect.mapError(toRpcError));
+    }),
+
   getNarratorActorDayDetail: ({ actorId, date }) =>
     Effect.gen(function* () {
       const narrator = yield* NarratorService;

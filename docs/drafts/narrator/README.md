@@ -21,4 +21,5 @@ socio-technical system analysis.
 - [vocabulary](vocabulary.md)
 - [POC data model](poc-data-model.md)
 - [cognition pipeline](cognition-pipeline.md)
+- [design inspiration](design-inspiration.md)
 - [sidecar POC](../narrator-sidecar-poc.md)

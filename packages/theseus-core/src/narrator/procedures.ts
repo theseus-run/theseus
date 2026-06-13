@@ -5,6 +5,8 @@ import {
   ActorDayMatrixSchema,
   ActorRefSchema,
   ArtifactDetailSchema,
+  FactTablePageSchema,
+  FactTableQuerySchema,
   NarratorActorIdSchema,
   NarratorArtifactIdSchema,
 } from "./schemas.ts";
@@ -53,9 +55,16 @@ export const GetNarratorArtifactDetail = Rpc.make("getNarratorArtifactDetail", {
   error: NarratorRpcError,
 });
 
+export const ListNarratorFacts = Rpc.make("listNarratorFacts", {
+  payload: FactTableQuerySchema,
+  success: FactTablePageSchema,
+  error: NarratorRpcError,
+});
+
 export const NarratorRpc = RpcGroup.make(
   ListNarratorActors,
   GetNarratorActorDayMatrix,
   GetNarratorActorDayDetail,
   GetNarratorArtifactDetail,
+  ListNarratorFacts,
 );

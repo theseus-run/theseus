@@ -7,6 +7,11 @@ import type {
   ArtifactDetail,
   ArtifactRef,
   Fact,
+  FactEventType,
+  FactTablePage,
+  FactTableQuery,
+  FactTableRow,
+  FactTableSort,
   NarratorActorId,
   NarratorArtifactId,
   NarratorCoverageState,
@@ -21,6 +26,26 @@ export interface ActorDayMatrixQuery {
   readonly startDate?: string | null | undefined;
   readonly endDate?: string | null | undefined;
 }
+
+interface NormalizedFactTableQuery {
+  readonly search: string | null;
+  readonly actorIds: ReadonlySet<NarratorActorId> | null;
+  readonly startDate: string | null;
+  readonly endDate: string | null;
+  readonly eventTypes: ReadonlySet<FactEventType> | null;
+  readonly sourceIds: ReadonlySet<string> | null;
+  readonly pageIndex: number;
+  readonly pageSize: number;
+  readonly sort: FactTableSort;
+}
+
+const defaultFactTableSort = {
+  field: "occurredAt",
+  direction: "desc",
+} satisfies FactTableSort;
+
+const maxFactTablePageSize = 100;
+const defaultFactTablePageSize = 50;
 
 const factDate = (fact: Fact): string => fact.occurredAt.slice(0, 10);
 
@@ -37,6 +62,52 @@ const uniqueSources = (sources: ReadonlyArray<SourceRef>): ReadonlyArray<SourceR
   }
   return unique;
 };
+
+const normalizedPositiveInteger = (value: number | null | undefined, fallback: number): number => {
+  if (value === undefined || value === null || !Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.floor(value));
+};
+
+const normalizedPageSize = (value: number | null | undefined): number => {
+  const pageSize = normalizedPositiveInteger(value, defaultFactTablePageSize);
+  if (pageSize === 0) return defaultFactTablePageSize;
+  return Math.min(pageSize, maxFactTablePageSize);
+};
+
+const normalizedPageIndexForTotal = (
+  totalRowCount: number,
+  pageSize: number,
+  requestedPageIndex: number,
+): number => {
+  if (totalRowCount === 0) return 0;
+  return Math.min(requestedPageIndex, Math.ceil(totalRowCount / pageSize) - 1);
+};
+
+const normalizedSearch = (value: string | null | undefined): string | null => {
+  if (value === undefined || value === null) return null;
+  const search = value.trim().toLocaleLowerCase();
+  return search.length === 0 ? null : search;
+};
+
+const normalizedSet = <A>(values: ReadonlyArray<A> | null | undefined): ReadonlySet<A> | null => {
+  if (values === undefined || values === null || values.length === 0) return null;
+  return new Set(values);
+};
+
+const normalizeFactTableQuery = (query: FactTableQuery): NormalizedFactTableQuery => ({
+  search: normalizedSearch(query.search),
+  actorIds: normalizedSet(query.actorIds),
+  startDate: query.startDate ?? null,
+  endDate: query.endDate ?? null,
+  eventTypes: normalizedSet(query.eventTypes),
+  sourceIds: normalizedSet(query.sourceIds),
+  pageIndex: normalizedPositiveInteger(query.pageIndex, 0),
+  pageSize: normalizedPageSize(query.pageSize),
+  sort: query.sort ?? defaultFactTableSort,
+});
+
+const textMatches = (search: string, values: ReadonlyArray<string | null | undefined>): boolean =>
+  values.some((value) => value?.toLocaleLowerCase().includes(search) ?? false);
 
 const selectedDates = (
   dates: ReadonlyArray<string>,
@@ -65,6 +136,105 @@ const artifactById = (
   artifacts: ReadonlyArray<ArtifactRef>,
 ): ReadonlyMap<NarratorArtifactId, ArtifactRef> =>
   new Map(artifacts.map((artifact) => [artifact.artifactId, artifact]));
+
+const actorById = (actors: ReadonlyArray<ActorRef>): ReadonlyMap<NarratorActorId, ActorRef> =>
+  new Map(actors.map((actor) => [actor.actorId, actor]));
+
+const eventTypeOptions = (facts: ReadonlyArray<Fact>): ReadonlyArray<FactEventType> =>
+  [...new Set(facts.map((fact) => fact.eventType))].sort();
+
+const sourceOptions = (snapshot: NarratorSourceSnapshot): ReadonlyArray<SourceRef> => {
+  const sources = uniqueSources(snapshot.facts.map((fact) => fact.source));
+  if (sources.length === 0) return snapshot.sourceCoverage;
+  return [...sources].sort((left, right) => sourceKey(left).localeCompare(sourceKey(right)));
+};
+
+const toFactTableRow = (
+  fact: Fact,
+  actors: ReadonlyMap<NarratorActorId, ActorRef>,
+  artifacts: ReadonlyMap<NarratorArtifactId, ArtifactRef>,
+): FactTableRow => {
+  const artifact = artifacts.get(fact.artifactId);
+  if (artifact === undefined) {
+    throw new Error(`Narrator fact ${fact.factId} references missing artifact ${fact.artifactId}`);
+  }
+  const actor =
+    fact.actorId === null || fact.actorId === undefined ? undefined : actors.get(fact.actorId);
+  return {
+    factId: fact.factId,
+    eventType: fact.eventType,
+    occurredAt: fact.occurredAt,
+    observedAt: fact.observedAt,
+    actorId: fact.actorId ?? null,
+    actorName: actor?.displayName ?? null,
+    artifactId: fact.artifactId,
+    artifactType: artifact.artifactType,
+    artifactTitle: artifact.title ?? null,
+    artifactUrl: artifact.url ?? null,
+    sourceId: fact.source.sourceId,
+    sourceType: fact.source.sourceType,
+    sourceObjectType: fact.rawRef.sourceObjectType,
+    sourceObjectId: fact.rawRef.sourceObjectId,
+    sourceUrl: fact.rawRef.url ?? null,
+    filesChanged: fact.stats?.filesChanged ?? null,
+    linesAdded: fact.stats?.linesAdded ?? null,
+    linesDeleted: fact.stats?.linesDeleted ?? null,
+  };
+};
+
+const rowMatchesQuery = (row: FactTableRow, query: NormalizedFactTableQuery): boolean => {
+  if (query.actorIds !== null) {
+    if (row.actorId == null || !query.actorIds.has(row.actorId)) return false;
+  }
+  const occurredDate = row.occurredAt.slice(0, 10);
+  if (query.startDate !== null && occurredDate < query.startDate) return false;
+  if (query.endDate !== null && occurredDate > query.endDate) return false;
+  if (query.eventTypes !== null && !query.eventTypes.has(row.eventType)) return false;
+  if (query.sourceIds !== null && !query.sourceIds.has(row.sourceId)) return false;
+  if (query.search !== null) {
+    return textMatches(query.search, [
+      row.actorName,
+      row.artifactTitle,
+      row.artifactId,
+      row.eventType,
+      row.factId,
+      row.sourceId,
+      row.sourceObjectType,
+      row.sourceObjectId,
+    ]);
+  }
+  return true;
+};
+
+const comparableRowValue = (row: FactTableRow, sort: FactTableSort): string => {
+  switch (sort.field) {
+    case "occurredAt":
+      return row.occurredAt;
+    case "observedAt":
+      return row.observedAt;
+    case "actor":
+      return row.actorName ?? "";
+    case "eventType":
+      return row.eventType;
+    case "artifact":
+      return row.artifactTitle ?? row.artifactId;
+    case "source":
+      return `${row.sourceType}:${row.sourceId}`;
+    default: {
+      const exhaustive: never = sort.field;
+      return exhaustive;
+    }
+  }
+};
+
+const compareRows =
+  (sort: FactTableSort) =>
+  (left: FactTableRow, right: FactTableRow): number => {
+    const direction = sort.direction === "asc" ? 1 : -1;
+    const primary = comparableRowValue(left, sort).localeCompare(comparableRowValue(right, sort));
+    if (primary !== 0) return primary * direction;
+    return left.factId.localeCompare(right.factId);
+  };
 
 const factsForActorDay = (
   facts: ReadonlyArray<Fact>,
@@ -202,6 +372,38 @@ export const projectActorDayMatrix = (
     dates,
     cells,
     sourceCoverage: snapshot.sourceCoverage,
+  };
+};
+
+export const projectFactTablePage = (
+  snapshot: NarratorSourceSnapshot,
+  query: FactTableQuery,
+): FactTablePage => {
+  const normalized = normalizeFactTableQuery(query);
+  const actors = actorById(snapshot.actors);
+  const artifacts = artifactById(snapshot.artifacts);
+  const filteredRows = snapshot.facts
+    .map((fact) => toFactTableRow(fact, actors, artifacts))
+    .filter((row) => rowMatchesQuery(row, normalized))
+    .sort(compareRows(normalized.sort));
+  const pageIndex = normalizedPageIndexForTotal(
+    filteredRows.length,
+    normalized.pageSize,
+    normalized.pageIndex,
+  );
+  const start = pageIndex * normalized.pageSize;
+  const rows = filteredRows.slice(start, start + normalized.pageSize);
+
+  return {
+    rows,
+    totalRowCount: filteredRows.length,
+    pageIndex,
+    pageSize: normalized.pageSize,
+    filterOptions: {
+      actors: snapshot.actors,
+      eventTypes: eventTypeOptions(snapshot.facts),
+      sources: sourceOptions(snapshot),
+    },
   };
 };
 

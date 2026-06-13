@@ -26,6 +26,7 @@
   },
   "scripts": {
     "dev": "bun run --parallel dev:server dev:web",
+    "dev:entropy-patrol": "bun run --cwd apps/entropy-patrol dev",
     "dev:icarus": "bun run --cwd packages/icarus dev",
     "dev:server": "THESEUS_PORT=4800 bun --watch packages/theseus-server/src/index.ts .",
     "dev:web": "bun run --cwd packages/icarus-web dev",

@@ -68,6 +68,18 @@ export const ArtifactRefSchema = Schema.Struct({
   url: OptionalNullable(Schema.String),
 });
 
+export const FactEventTypeSchema = Schema.Literals([
+  "created",
+  "updated",
+  "state_changed",
+  "commented",
+  "reviewed",
+  "assigned",
+  "linked",
+  "verified",
+  "failed_verification",
+]);
+
 export const RawSourceRefSchema = Schema.Struct({
   source: SourceRefSchema,
   sourceObjectId: Schema.String,
@@ -85,23 +97,65 @@ export const FactSchema = Schema.Struct({
   kind: Schema.Literal("fact"),
   factId: NarratorFactIdSchema,
   source: SourceRefSchema,
-  eventType: Schema.Literals([
-    "created",
-    "updated",
-    "state_changed",
-    "commented",
-    "reviewed",
-    "assigned",
-    "linked",
-    "verified",
-    "failed_verification",
-  ]),
+  eventType: FactEventTypeSchema,
   occurredAt: Schema.String,
   observedAt: Schema.String,
   actorId: OptionalNullable(NarratorActorIdSchema),
   artifactId: NarratorArtifactIdSchema,
   rawRef: RawSourceRefSchema,
   stats: OptionalNullable(FactStatsSchema),
+});
+
+export const FactTableSortSchema = Schema.Struct({
+  field: Schema.Literals(["occurredAt", "observedAt", "actor", "eventType", "artifact", "source"]),
+  direction: Schema.Literals(["asc", "desc"]),
+});
+
+export const FactTableQuerySchema = Schema.Struct({
+  search: OptionalNullable(Schema.String),
+  actorIds: OptionalNullable(Schema.Array(NarratorActorIdSchema)),
+  startDate: OptionalNullable(Schema.String),
+  endDate: OptionalNullable(Schema.String),
+  eventTypes: OptionalNullable(Schema.Array(FactEventTypeSchema)),
+  sourceIds: OptionalNullable(Schema.Array(Schema.String)),
+  pageIndex: OptionalNullable(Schema.Number),
+  pageSize: OptionalNullable(Schema.Number),
+  sort: OptionalNullable(FactTableSortSchema),
+});
+
+export const FactTableRowSchema = Schema.Struct({
+  factId: NarratorFactIdSchema,
+  eventType: FactEventTypeSchema,
+  occurredAt: Schema.String,
+  observedAt: Schema.String,
+  actorId: OptionalNullable(NarratorActorIdSchema),
+  actorName: OptionalNullable(Schema.String),
+  artifactId: NarratorArtifactIdSchema,
+  artifactType: ArtifactRefSchema.fields.artifactType,
+  artifactTitle: OptionalNullable(Schema.String),
+  artifactUrl: OptionalNullable(Schema.String),
+  sourceId: Schema.String,
+  sourceType: NarratorSourceTypeSchema,
+  sourceObjectType: Schema.String,
+  sourceObjectId: Schema.String,
+  sourceUrl: OptionalNullable(Schema.String),
+  filesChanged: OptionalNullable(Schema.Number),
+  linesAdded: OptionalNullable(Schema.Number),
+  linesDeleted: OptionalNullable(Schema.Number),
+});
+
+export const FactTableFilterOptionsSchema = Schema.Struct({
+  actors: Schema.Array(ActorRefSchema),
+  eventTypes: Schema.Array(FactEventTypeSchema),
+  sources: Schema.Array(SourceRefSchema),
+});
+
+export const FactTablePageSchema = Schema.Struct({
+  rows: Schema.Array(FactTableRowSchema),
+  totalRowCount: Schema.Number,
+  pageIndex: Schema.Number,
+  pageSize: Schema.Number,
+  filterOptions: FactTableFilterOptionsSchema,
 });
 
 export const RelationSchema = Schema.Struct({
@@ -214,9 +268,15 @@ export type SourceRef = Schema.Schema.Type<typeof SourceRefSchema>;
 export type SourceAlias = Schema.Schema.Type<typeof SourceAliasSchema>;
 export type ActorRef = Schema.Schema.Type<typeof ActorRefSchema>;
 export type ArtifactRef = Schema.Schema.Type<typeof ArtifactRefSchema>;
+export type FactEventType = Schema.Schema.Type<typeof FactEventTypeSchema>;
 export type RawSourceRef = Schema.Schema.Type<typeof RawSourceRefSchema>;
 export type FactStats = Schema.Schema.Type<typeof FactStatsSchema>;
 export type Fact = Schema.Schema.Type<typeof FactSchema>;
+export type FactTableFilterOptions = Schema.Schema.Type<typeof FactTableFilterOptionsSchema>;
+export type FactTablePage = Schema.Schema.Type<typeof FactTablePageSchema>;
+export type FactTableQuery = Schema.Schema.Type<typeof FactTableQuerySchema>;
+export type FactTableRow = Schema.Schema.Type<typeof FactTableRowSchema>;
+export type FactTableSort = Schema.Schema.Type<typeof FactTableSortSchema>;
 export type Relation = Schema.Schema.Type<typeof RelationSchema>;
 export type Signal = Schema.Schema.Type<typeof SignalSchema>;
 export type SignalSummary = Schema.Schema.Type<typeof SignalSummarySchema>;

@@ -3,6 +3,8 @@ import type {
   ActorDayMatrix,
   ActorRef,
   ArtifactDetail,
+  FactTablePage,
+  FactTableQuery,
   NarratorActorId,
   NarratorArtifactId,
 } from "@theseus.run/core/Narrator";
@@ -15,6 +17,7 @@ import {
   projectActorDayDetail,
   projectActorDayMatrix,
   projectArtifactDetail,
+  projectFactTablePage,
 } from "./projection.ts";
 import { NarratorSourceProvider } from "./provider.ts";
 
@@ -30,6 +33,7 @@ export interface NarratorServiceShape {
   readonly getArtifactDetail: (input: {
     readonly artifactId: NarratorArtifactId;
   }) => Effect.Effect<ArtifactDetail, NarratorError>;
+  readonly listFacts: (query: FactTableQuery) => Effect.Effect<FactTablePage, NarratorError>;
 }
 
 export class NarratorService extends Context.Service<NarratorService, NarratorServiceShape>()(
@@ -45,6 +49,9 @@ export const NarratorServiceLive = Layer.effect(NarratorService)(
 
       getActorDayMatrix: (query) =>
         provider.getSnapshot.pipe(Effect.map((snapshot) => projectActorDayMatrix(snapshot, query))),
+
+      listFacts: (query) =>
+        provider.getSnapshot.pipe(Effect.map((snapshot) => projectFactTablePage(snapshot, query))),
 
       getActorDayDetail: ({ actorId, date }) =>
         provider.getSnapshot.pipe(
